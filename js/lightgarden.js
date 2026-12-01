@@ -114,7 +114,7 @@ function geom(d) {
 
 function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
-  const PR = Math.min(devicePixelRatio, LITE ? 1.25 : 1.6);
+  const PR = Math.min(devicePixelRatio, LITE ? 1 : 1.25);
   renderer.setPixelRatio(PR);
   renderer.setClearColor('#040d09');
   mount.appendChild(renderer.domElement);
@@ -151,7 +151,7 @@ function start() {
         float dist = -mv.z;
         vec2 suv = gl_Position.xy / gl_Position.w * .5 + .5;
         float m = max(uFull, texture2D(uMask, suv).a);
-        gl_PointSize = clamp(aSize * uViewH / dist * (1. + m * .3), 1., 44.);
+        gl_PointSize = clamp(aSize * uViewH / dist * (1. + m * .25), 1., 26.);
         float tw = .7 + .3 * sin(uTime * 1.7 + aPhase * 5.);
         float l = dot(aColor, vec3(.3, .59, .11));
         vec3 dormant = mix(vec3(l) * vec3(1.2, 1., .55), aColor, .3) * .62;
@@ -184,7 +184,7 @@ function start() {
   const grp = new THREE.Group(); grp.add(halo, tree); scene.add(grp, field);
 
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
-  let curPR = PR, blk = 1;
+  let curPR = PR, blk = 1, qual = 1;
   function resize() {
     const w = mount.clientWidth, h = mount.clientHeight;
     renderer.setPixelRatio(curPR); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -251,7 +251,7 @@ function start() {
     const zt = RM ? 1 : clamp(t / 1.1), z = 1 + 1.6 * (zt >= 1 ? 0 : Math.pow(2, -10 * zt));
     if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix() }
     const nb = RM ? 1 : Math.pow(2, Math.round(6 * (1 - clamp(t / 1.3)))) ;
-    if (nb !== blk) { blk = nb; curPR = PR / blk; renderer.domElement.style.imageRendering = blk > 1 ? 'pixelated' : ''; resize() }
+    if (nb !== blk) { blk = nb; curPR = PR * qual / blk; renderer.domElement.style.imageRendering = blk > 1 ? 'pixelated' : ''; resize() }
     renderer.render(scene, cam);
   }
 
@@ -259,8 +259,16 @@ function start() {
   let visible = true, raf = 0, t0 = performance.now(), lastNow = t0;
   const sProg = () => clamp(scrollY / (hero.offsetHeight * .9));
   let sd = sProg();
+  let ema = .016, lastDrop = 0, odd = false;
   const loop = now => {
-    raf = 0; const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+    raf = 0; const rawDt = (now - lastNow) / 1000, dt = Math.min(.1, rawDt); lastNow = now;
+    const tq = (now - t0) / 1000;
+    // جودة تتكيف مع الجهاز: إذا الإطار أبطأ من اللازم ننزل الدقة تدريجياً
+    if (!FROZEN && tq > 1.6 && rawDt < .5) { ema = ema * .9 + rawDt * .1;
+      if (ema > .022 && qual > .5 && now - lastDrop > 1200) { qual = Math.max(.5, qual * .8); lastDrop = now; ema = .016; curPR = PR * qual / blk; resize() } }
+    // وقت الهدوء (بدون تمرير ولا ماوس ولا طلاء) نرسم ٣٠ إطار بدل ٦٠
+    const busy = tq < 4 || Math.abs(sProg() - sd) > 1e-3 || inside || stamps.length || Math.abs(mxT - mx) + Math.abs(myT - my) > .01;
+    if (!busy && !FROZEN && (odd = !odd)) { if (visible && !document.hidden && !RM) raf = requestAnimationFrame(loop); return }
     const s = sProg(), f = 1 - Math.exp(-dt * 4.5);
     sd += (s - sd) * f; if (Math.abs(s - sd) < 2e-4) sd = s;
     mx += (mxT - mx) * (1 - Math.exp(-dt * 2.5)); my += (myT - my) * (1 - Math.exp(-dt * 2.5));
