@@ -190,10 +190,13 @@ function start() {
   const qt = new URLSearchParams(location.search).get('t'), FROZEN = qt !== null;
   let visible = true, raf = 0, t0 = performance.now();
   const sProg = () => clamp(scrollY / (hero.offsetHeight * .9));
-  let odd = false, lastS = -1;
-  const loop = now => { raf = 0; const s = sProg(), tt = (now - t0) / 1000; odd = !odd;
-    if (LITE && !FROZEN && tt > 8 && s === lastS && odd) { if (visible && !document.hidden && !RM) raf = requestAnimationFrame(loop); return }
-    lastS = s; renderAt(FROZEN ? +qt : (now - t0) / 1000, sProg()); if (visible && !document.hidden && !RM && !FROZEN) raf = requestAnimationFrame(loop) };
+  // الكاميرا تلحق التمرير بتخميد (نابض ناعم) بدل ما تقفز معه، فتحس الحركة «سموث» حتى على الجوال
+  let odd = false, lastS = -1, sd = sProg(), lastNow = performance.now();
+  const loop = now => { raf = 0; const tt = (now - t0) / 1000; odd = !odd;
+    const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now; const s = sProg();
+    sd += (s - sd) * (1 - Math.exp(-dt * 4.5)); if (Math.abs(s - sd) < 2e-4) sd = s;
+    if (LITE && !FROZEN && tt > 8 && sd === lastS && odd) { if (visible && !document.hidden && !RM) raf = requestAnimationFrame(loop); return }
+    lastS = sd; renderAt(FROZEN ? +qt : tt, FROZEN ? s : sd); if (visible && !document.hidden && !RM && !FROZEN) raf = requestAnimationFrame(loop) };
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop) };
   new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) kick() }).observe(hero);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick() });

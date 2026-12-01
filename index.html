@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>شتلات وأشجار بالجملة في الرياض | توريد للمشاريع – الرياض الخضراء</title>
 <meta name="description" content="توريد أشجار وشتلات بالجملة للمقاولين والمطورين والجهات الحكومية في المملكة، من مئات الشتلات إلى مئات الآلاف، مع استشارة فنية وحجز مسبق وتسليم للموقع. اطلب عرض سعر.">
 <meta name="theme-color" content="#071510">
-<meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://green-riyadh.com/">
 <link rel="alternate" hreflang="ar" href="https://green-riyadh.com/">
 <link rel="alternate" hreflang="en" href="https://green-riyadh.com/?lang=en">
@@ -57,6 +57,12 @@ h2{font-size:clamp(32px,4.2vw,58px)}
 /* nav */
 .nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px var(--pad);transition:background .4s,padding .4s,backdrop-filter .4s}
 .nav.solid{background:rgba(7,21,16,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-block:14px}
+/* تمرير ناعم بالقصور الذاتي (Lenis) */
+html.lenis,html.lenis body{height:auto}html.lenis{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
+/* الشريط العلوي يتحول لكبسولة زجاجية عائمة مع التمرير (ديسكتوب) */
+@media(min-width:981px){.nav{transition:background .6s cubic-bezier(.22,1,.36,1),padding .6s cubic-bezier(.22,1,.36,1),inset .6s cubic-bezier(.22,1,.36,1),border-color .6s,box-shadow .6s,border-radius .6s;border:1px solid transparent}
+ .nav.solid{inset:12px max(16px,calc(50% - 600px)) auto;padding-block:10px;padding-inline:22px 12px;border-radius:999px;background:rgba(10,26,19,.62);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-color:rgba(240,243,233,.1);box-shadow:0 10px 40px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(163,202,104,.04)}}
+
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ivory);font-size:17px;font-weight:400}
 .links{display:flex;align-items:center;gap:30px;font-size:15px}
 .links a{color:var(--mist);text-decoration:none}.links a:hover{color:var(--leaf)}
@@ -216,8 +222,8 @@ footer{padding:80px 0 40px;border-top:1px solid #14302A}
 .contact{display:flex;flex-direction:column;gap:8px;font-size:15px}
 .legal{margin-top:56px;color:#6F8F78;font-size:13px}
 
-.js .reveal{opacity:0;transform:translateY(28px);transition:opacity 1.2s cubic-bezier(.2,.7,.2,1),transform 1.2s cubic-bezier(.2,.7,.2,1)}
-.js .reveal.in{opacity:1;transform:none}
+.js .reveal{opacity:0;transform:translateY(28px);filter:blur(6px);transition:opacity 1.1s cubic-bezier(.22,1,.36,1),transform 1.1s cubic-bezier(.22,1,.36,1),filter 1.1s cubic-bezier(.22,1,.36,1)}
+.js .reveal.in{opacity:1;transform:none;filter:none}
 
 /* sales layer */
 section{scroll-margin-top:90px}
@@ -330,7 +336,7 @@ html[lang=en] .wgrid strong{font-weight:400}
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
- .mask>span,.fade,.reveal{transform:none!important;opacity:1!important}
+ .mask>span,.fade,.reveal{transform:none!important;opacity:1!important;filter:none!important}
 }
 </style>
 </head>
@@ -684,7 +690,7 @@ function grow(p){for(const s of rootSegs)s.el.style.strokeDashoffset=1-seg(p,s.t
  SEED.style.opacity=1-seg(p,.28,.4);
  const st=Math.min(3,Math.floor(p*4));STEPS.forEach((s,i)=>s.classList.toggle('on',i===st));JBAR.style.width=p*100+'%'}
 const jx=$('#journey');
-STEPS.forEach(b=>b.onclick=()=>{const i=+b.dataset.s;if(innerWidth<=980){grow((i+1)/4)}else{const r=jx.getBoundingClientRect(),top=scrollY+r.top,len=jx.offsetHeight-innerHeight;scrollTo({top:top+len*(i+.6)/4,behavior:RM?'auto':'smooth'})}});
+STEPS.forEach(b=>b.onclick=()=>{const i=+b.dataset.s;if(innerWidth<=980){grow((i+1)/4)}else{const r=jx.getBoundingClientRect(),top=scrollY+r.top,len=jx.offsetHeight-innerHeight;(window.__lenis?window.__lenis.scrollTo(top+len*(i+.6)/4,{duration:1.4}):scrollTo({top:top+len*(i+.6)/4,behavior:RM?'auto':'smooth'}))}});
 
 /* desert to green */
 const dt=$('#dtg'),dG=$('#dGrn'),DLS=$$('.dl'),DBAR=$('#dBar');
@@ -810,5 +816,14 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add(
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <script type="module" src="js/nursery3d.js"></script>
+<script>
+/* تمرير ناعم: للماوس فقط، والجوال يبقى على تمريره الأصلي، ويُلغى مع تقليل الحركة */
+(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(pointer: fine)').matches)return;
+ const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js';sc.async=true;
+ sc.onload=()=>{if(!window.Lenis)return;const l=new Lenis({duration:1.15,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true,anchors:{offset:-80,duration:1.3}});window.__lenis=l;
+  document.querySelectorAll('textarea,select').forEach(e=>e.setAttribute('data-lenis-prevent',''));
+  const raf=t=>{l.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)};
+ document.head.appendChild(sc)})();
+</script>
 </body>
 </html>
