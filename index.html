@@ -853,7 +853,7 @@ if(H.classList.contains('boot')&&scrollY<innerHeight*.4){
 if(matchMedia('(hover: hover) and (pointer: fine)').matches){
  const c=document.createElement('div');c.className='cur';c.setAttribute('aria-hidden','true');document.body.appendChild(c);H.classList.add('hascur');
  let tx=0,ty=0,x=0,y=0,seen=false,r=0,last=0;
- const step=n=>{const dt=last?n-last:16.7;last=n;const k=1-Math.pow(.7,dt/16.67);x+=(tx-x)*k;y+=(ty-y)*k;c.style.transform=`translate3d(${x}px,${y}px,0)`;
+ const step=n=>{const dt=last?n-last:16.7;last=n;const k=1-Math.pow(.25,dt/16.67);x+=(tx-x)*k;y+=(ty-y)*k;c.style.transform=`translate3d(${x}px,${y}px,0)`;
   if(Math.abs(tx-x)+Math.abs(ty-y)>.3)r=requestAnimationFrame(step);else{r=0;last=0}};
  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tx=e.clientX;ty=e.clientY;if(!seen){seen=true;x=tx;y=ty}c.classList.add('on');
   c.classList.toggle('big',!!e.target.closest('a,button,summary,label,.card'));if(!r)r=requestAnimationFrame(step)},{passive:true});
@@ -864,14 +864,6 @@ if(matchMedia('(hover: hover) and (pointer: fine)').matches){
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <script type="module" src="js/lightgarden.js"></script>
-<script>
-/* تمرير ناعم: للماوس فقط، والجوال يبقى على تمريره الأصلي، ويُلغى مع تقليل الحركة */
-(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(pointer: fine)').matches)return;
- const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js';sc.async=true;
- sc.onload=()=>{if(!window.Lenis)return;const l=new Lenis({lerp:.16,smoothWheel:true,wheelMultiplier:1,anchors:{offset:-80,duration:1.3}});window.__lenis=l;
-  document.querySelectorAll('textarea,select').forEach(e=>e.setAttribute('data-lenis-prevent',''));
-  const raf=t=>{l.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)};
- document.head.appendChild(sc)})();
-</script>
+
 </body>
 </html>
