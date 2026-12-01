@@ -22,7 +22,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071510'/%3E%3Cpath d='M16 28V8' stroke='%23A3CA68' stroke-width='1.6'/%3E%3Cpath d='M16 15c-7-1-10-6-10-11 6 1 10 5 10 11zm0 4c7-1 10-6 10-11-6 1-10 5-10 11z' fill='%23A3CA68'/%3E%3C/svg%3E">
 <link rel="preload" as="font" type="font/woff2" href="fonts/alexandria.woff2" crossorigin>
 <link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
-<script>document.documentElement.classList.add('js')</script>
+<script>(()=>{const h=document.documentElement;h.classList.add('js');
+/* مقدمة التحميل: فقط من أعلى الصفحة، وبدون تقليل الحركة */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!location.hash&&!/[?&]t=/.test(location.search))h.classList.add('boot')})()</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Green Riyadh Agriculture Company","alternateName":"شركة الرياض الخضراء الزراعية","url":"https://green-riyadh.com","email":"info@green-riyadh.com","telephone":"+966505111291","areaServed":{"@type":"Country","name":"Saudi Arabia"},"contactPoint":{"@type":"ContactPoint","telephone":"+966505111291","contactType":"sales","availableLanguage":["ar","en"]},"address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"ما حجم الطلبات التي توردونها؟","acceptedAnswer":{"@type":"Answer","text":"نلبّي طلبات تبدأ من مئات الشتلات وتصل إلى مئات الآلاف."}},{"@type":"Question","name":"ما الأصناف المتوفرة؟","acceptedAnswer":{"@type":"Answer","text":"أشجار مثل السنط والغاف والنيم والبونسيانا والفيكس، وشجيرات مثل الديورنتا وملكة الليل والرغل، وزيتون أربيكينا وأربوسانا، ونجيلة سي آيل 2000 المقاومة للأملاح، إضافة إلى النخيل ونباتات الزينة والنباتات الداخلية."}},{"@type":"Question","name":"هل يمكن حجز الكميات قبل بدء المشروع؟","acceptedAnswer":{"@type":"Answer","text":"نعم، الحجز والتجهيز المسبق من خدماتنا الأساسية حتى تكون الكميات جاهزة قبل التنفيذ."}},{"@type":"Question","name":"هل توصلون إلى موقع المشروع؟","acceptedAnswer":{"@type":"Answer","text":"نعم، ننظّم النقل والتفريغ إلى موقع المشروع وفق جداول زمنية محددة."}},{"@type":"Question","name":"كيف تضمنون الجودة؟","acceptedAnswer":{"@type":"Answer","text":"نجري فحص جودة دورياً قبل التسليم، وهدفنا المعلن مطابقة لا تقل عن 98%."}},{"@type":"Question","name":"كيف أحصل على عرض سعر؟","acceptedAnswer":{"@type":"Answer","text":"اختر الأصناف والكميات من الكتالوج أو باقة جاهزة، وأرسل الطلب عبر واتساب أو البريد. هدفنا تقديم الاستشارة الفنية خلال 24 ساعة."}}]}</script>
 <style>
@@ -57,6 +59,25 @@ h2{font-size:clamp(32px,4.2vw,58px)}
 /* nav */
 .nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px var(--pad);transition:background .4s,padding .4s,backdrop-filter .4s}
 .nav.solid{background:rgba(7,21,16,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-block:14px}
+/* ——— مقدمة التحميل: عدّاد كبير، ثم ظهور متتابع بتمويه ——— */
+.counter{display:none;position:absolute;z-index:4;inset-inline-end:var(--pad);bottom:30px;margin:0;font-size:clamp(72px,11.8vw,170px);line-height:.8;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--ivory);pointer-events:none;direction:ltr;transition:opacity .4s cubic-bezier(.55,0,1,.45) .05s}
+.counter small{font-size:.25em;margin-inline-start:.04em;letter-spacing:0}.counter.out{opacity:0}
+.boot .counter{display:block}
+.boot .gl{transition:opacity .25s}
+.boot :is(.nav,.wafab,.qbar){opacity:0;filter:blur(8px)}
+.boot .ready :is(.nav,.wafab,.qbar){opacity:1;filter:none;transition:opacity .5s cubic-bezier(.22,1,.36,1),filter .5s cubic-bezier(.22,1,.36,1)}
+.boot .mask{overflow:visible}.boot .mask>span{transform:none;transition:none}
+.boot .hero .w{display:inline-block;opacity:0;filter:blur(16px);transform:translateX(var(--dx,30%))}
+html.boot[dir=ltr]{--dx:-30%}
+.boot .ready .hero .w{opacity:1;filter:none;transform:none;transition:opacity .8s cubic-bezier(.22,1,.36,1),filter .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1);transition-delay:calc(.3s + var(--i) * .06s)}
+.boot .hero :is(.sub,p.body,.ctas,.scrollcue){opacity:0;filter:blur(10px);transform:none}
+.boot .ready .hero :is(.sub,p.body,.ctas,.scrollcue){opacity:1;filter:none;transition:opacity .6s cubic-bezier(.22,1,.36,1),filter .6s cubic-bezier(.22,1,.36,1)}
+.boot .ready .hero .sub{transition-delay:1.05s}.boot .ready .hero p.body{transition-delay:1.15s}.boot .ready .hero .scrollcue{transition-delay:1.5s}.boot .ready .hero .ctas{transition-delay:1.7s}
+@media(max-width:760px){.counter{bottom:24px}}
+/* مؤشر دائري ناعم يلحق الماوس (أجهزة الماوس فقط) */
+.cur{position:fixed;left:0;top:0;z-index:999;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(240,243,233,.28);border:1px solid rgba(240,243,233,.45);backdrop-filter:blur(4px);pointer-events:none;opacity:0;transition:opacity .2s linear,width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1),margin .3s cubic-bezier(.22,1,.36,1),background .3s;will-change:transform}
+.cur.on{opacity:1}.cur.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(163,202,104,.22)}
+@media(hover:hover) and (pointer:fine){html.hascur,html.hascur :is(a,button,summary,label){cursor:none}html.hascur :is(input,textarea,select){cursor:text}}
 /* تمرير ناعم بالقصور الذاتي (Lenis) */
 html.lenis,html.lenis body{height:auto}html.lenis{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
 /* الشريط العلوي يتحول لكبسولة زجاجية عائمة مع التمرير (ديسكتوب) */
@@ -379,6 +400,7 @@ html[lang=en] .wgrid strong{font-weight:400}
   <div class="ctas fade"><a class="btn btn-p" href="#quote" data-i="cta1">اطلب عرض سعر لمشروعك</a><a class="btn btn-g" href="#museum" data-i="cta2">تصفّح الكتالوج</a><a class="btn btn-wa" href="https://wa.me/966505111291" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg><span data-i="ctaWa">تواصل عبر واتساب</span></a></div>
  </div>
  <div class="scrollcue" aria-hidden="true"><i></i><span data-i="scroll">مرّر للأسفل</span></div>
+ <p class="counter" id="counter" aria-hidden="true"><span>00</span><small>%</small></p>
 </section>
 
 <section class="wrap intro reveal" aria-labelledby="who">
@@ -810,7 +832,33 @@ $$('.reveal').forEach(e=>io2.observe(e));
 
 let L0='ar';try{L0=new URLSearchParams(location.search).get('lang')||localStorage.getItem('gr-lang')||'ar'}catch(e){}
 setLang(L0==='en'?'en':'ar');
-requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('ready')));
+/* ——— المقدمة: العدّاد يتبع التحميل، ثم يكمل لـ١٠٠ لما يجهز المشهد، ثم يظهر المحتوى بالتتابع ——— */
+const H=document.documentElement;
+if(H.classList.contains('boot')&&scrollY<innerHeight*.4){
+ const cn=$('#counter'),num=cn.firstChild,t0=performance.now();let shown=0,done=false,raf=0;
+ // نقسم العنوان لكلمات (العربي ما ينقسم حروف عشان ما تنفصل الحروف عن بعض)
+ $$('#h1 [data-i]').forEach(e=>{e.innerHTML=e.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w" style="--i:${i}">${w}</span>`).join(' ')});
+ const pad=v=>String(Math.round(v)).padStart(2,'0');
+ const wait=()=>{const t=(performance.now()-t0)/1000,target=90*(1-Math.exp(-t/1.1));shown+=(target-shown)*.08;num.textContent=pad(shown);if(!done)raf=requestAnimationFrame(wait)};
+ raf=requestAnimationFrame(wait);
+ const go=()=>{if(done)return;done=true;cancelAnimationFrame(raf);const a=shown,s0=performance.now();
+  const fin=n=>{const k=Math.min(1,(n-s0)/800),e=1-(1-k)*(1-k);num.textContent=pad(a+(100-a)*e);if(k<1)requestAnimationFrame(fin)};requestAnimationFrame(fin);
+  setTimeout(()=>cn.classList.add('out'),850);
+  setTimeout(()=>document.body.classList.add('ready'),1000);
+  setTimeout(()=>{H.classList.remove('boot');$$('#h1 [data-i]').forEach(e=>e.innerHTML=tr(e.dataset.i))},4200)};
+ if(window.__nursery)go();else{addEventListener('nursery:ready',go,{once:true});setTimeout(go,4000)}
+}else{H.classList.remove('boot');requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('ready')))}
+
+/* مؤشر دائري يلحق الماوس بنعومة: يقطع ٣٠٪ من المسافة كل إطار (مستقل عن سرعة الشاشة) */
+if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+ const c=document.createElement('div');c.className='cur';c.setAttribute('aria-hidden','true');document.body.appendChild(c);H.classList.add('hascur');
+ let tx=0,ty=0,x=0,y=0,seen=false,r=0,last=0;
+ const step=n=>{const dt=last?n-last:16.7;last=n;const k=1-Math.pow(.7,dt/16.67);x+=(tx-x)*k;y+=(ty-y)*k;c.style.transform=`translate3d(${x}px,${y}px,0)`;
+  if(Math.abs(tx-x)+Math.abs(ty-y)>.3)r=requestAnimationFrame(step);else{r=0;last=0}};
+ addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tx=e.clientX;ty=e.clientY;if(!seen){seen=true;x=tx;y=ty}c.classList.add('on');
+  c.classList.toggle('big',!!e.target.closest('a,button,summary,label,.card'));if(!r)r=requestAnimationFrame(step)},{passive:true});
+ document.addEventListener('mouseout',e=>{if(!e.relatedTarget)c.classList.remove('on')});
+}
 })();
 </script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>

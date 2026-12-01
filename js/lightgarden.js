@@ -18,6 +18,7 @@ function webglOK() {
 }
 if (!mount || !webglOK() || (navigator.connection && navigator.connection.saveData)) {
   window.__nursery = { state: 'fallback' };
+  dispatchEvent(new Event('nursery:ready'));
 } else (window.requestIdleCallback || (f => setTimeout(f, 200)))(start, { timeout: 1200 });
 
 // ——— بناء النقاط ———
@@ -121,12 +122,16 @@ function start() {
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(40, 1, .1, 400);
 
-  const U = { uTime: { value: 0 }, uIntro: { value: 0 }, uViewH: { value: 800 } };
+  // قناع «الحياة»: الماوس يرسم عليه، والشجرة تخضرّ وتتوهج تحته ثم تهدأ تدريجياً
+  const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const MS = .25, maskC = document.createElement('canvas'), mctx = maskC.getContext('2d');
+  const maskT = new THREE.CanvasTexture(maskC); maskT.minFilter = maskT.magFilter = THREE.LinearFilter; maskT.generateMipmaps = false;
+  const U = { uTime: { value: 0 }, uIntro: { value: 0 }, uViewH: { value: 800 }, uMask: { value: maskT }, uFull: { value: HOVER ? 0 : 1 } };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `
       attribute vec3 aStart; attribute vec3 aColor; attribute float aSize, aDelay, aPhase, aKind;
-      uniform float uTime, uIntro, uViewH;
+      uniform float uTime, uIntro, uViewH, uFull; uniform sampler2D uMask;
       varying vec3 vC; varying float vA;
       void main(){
         float k = smoothstep(aDelay, aDelay + .42, uIntro);
@@ -144,9 +149,13 @@ function start() {
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         float dist = -mv.z;
-        gl_PointSize = clamp(aSize * uViewH / dist, 1., 40.);
+        vec2 suv = gl_Position.xy / gl_Position.w * .5 + .5;
+        float m = max(uFull, texture2D(uMask, suv).a);
+        gl_PointSize = clamp(aSize * uViewH / dist * (1. + m * .3), 1., 44.);
         float tw = .7 + .3 * sin(uTime * 1.7 + aPhase * 5.);
-        vC = aColor * tw;
+        float l = dot(aColor, vec3(.3, .59, .11));
+        vec3 dormant = mix(vec3(l) * vec3(1.2, 1., .55), aColor, .3) * .62;
+        vC = mix(dormant, aColor * 1.75, m) * tw;
         vA = k * (1. - smoothstep(14., 90., dist) * .92);
       }`,
     fragmentShader: `
@@ -175,12 +184,51 @@ function start() {
   const grp = new THREE.Group(); grp.add(halo, tree); scene.add(grp, field);
 
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
+  let curPR = PR, blk = 1;
   function resize() {
     const w = mount.clientWidth, h = mount.clientHeight;
-    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    U.uViewH.value = h * PR / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    renderer.setPixelRatio(curPR); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    U.uViewH.value = h * curPR / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    maskC.width = Math.max(1, Math.round(w * MS)); maskC.height = Math.max(1, Math.round(h * MS)); maskT.needsUpdate = true;
   }
   resize(); addEventListener('resize', resize);
+
+  const R = clamp(innerWidth * .16, 130, 270), br = Math.round(R * MS);
+  const brush = document.createElement('canvas'); brush.width = brush.height = br * 2;
+  { const g = brush.getContext('2d'), gr = g.createRadialGradient(br, br, 0, br, br, br);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.45, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, br * 2, br * 2) }
+  let stamps = [], px = null, py = null, lx = null, ly = null, travel = 0, still = 0, inside = false, maskDirty = false;
+  const TAU = 1.5, STEP = R * .12;
+  function trail(x0, y0, x1, y1, strength, now) {
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (!d) return;
+    for (let k = STEP - travel; k <= d; k += STEP) stamps.push({ x: x0 + dx * k / d, y: y0 + dy * k / d, s: strength, b: now });
+    travel = (travel + d) % STEP;
+  }
+  if (HOVER) {
+    addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = mount.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; if (!inside) { lx = px; ly = py; travel = 0 } inside = true }, { passive: true });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { inside = false; px = null } });
+    addEventListener('scroll', () => { px = null; inside = false }, { passive: true });
+  }
+  function paint(now, dt) {
+    if (inside && px !== null) {
+      if (px !== lx || py !== ly) { trail(lx, ly, px, py, .5, now); lx = px; ly = py; still = 0 }
+      else if ((still += dt) > .05) { still = 0; stamps.push({ x: px, y: py, s: .25, b: now }) }
+    }
+    if (!stamps.length && !maskDirty) return;
+    mctx.clearRect(0, 0, maskC.width, maskC.height);
+    stamps = stamps.filter(st => { const a = st.s * Math.exp(-(now - st.b) / TAU); if (a < .004) return false;
+      mctx.globalAlpha = a; mctx.drawImage(brush, st.x * MS - br, st.y * MS - br); return true });
+    mctx.globalAlpha = 1; maskT.needsUpdate = true; maskDirty = stamps.length > 0;
+  }
+  // عرض توضيحي بعد المقدمة: موجة حياة تعبر الشجرة، فيفهم الزائر إن الماوس يحييها
+  const demo = new THREE.Vector3(); let demoLast = null;
+  function demoSweep(t, now) {
+    if (!HOVER || RM || t < 1.4 || t > 3.4) { demoLast = null; return }
+    const u = (t - 1.4) / 2, x = grp.position.x + (u - .5) * 5, y = 1.2 + Math.sin(u * Math.PI) * 3.6;
+    demo.set(x, y, 0).project(cam);
+    const sx = (demo.x * .5 + .5) * mount.clientWidth, sy = (1 - (demo.y * .5 + .5)) * mount.clientHeight;
+    if (demoLast) trail(demoLast[0], demoLast[1], sx, sy, .45, now); demoLast = [sx, sy];
+  }
 
   // الماوس يميل الكاميرا قليلاً (مخمّد)
   let mxT = 0, myT = 0, mx = 0, my = 0;
@@ -191,7 +239,7 @@ function start() {
     // الشجرة في جهة بعيدة عن النص (يسار بالعربي، يمين بالإنجليزي)، وفي النص على الجوال
     const side = MOBILE ? 0 : (rtl ? -5 : 5);
     grp.position.x = side; grp.rotation.y = t * .05 + s * .9; grp.scale.setScalar(.75);
-    U.uTime.value = t; U.uIntro.value = RM ? 2 : clamp(t / 3.4) * 1.05;
+    U.uTime.value = t; U.uIntro.value = RM ? 2 : clamp(t / 2.2) * 1.05;
     halo.material.uniforms.uI.value = ease(clamp((t - .6) / 2.5));
     const q = ease(clamp(s));
     // الكاميرا: على مستوى النظر، ومع التمرير ترتفع وترجع فينكشف حقل الشتلات للأفق
@@ -199,6 +247,11 @@ function start() {
     eye.set(mx * .8, 2.2 + q * 8 - my * .4, z0 + q * 8);
     look.set(side * .3 * (1 - q), 3 - q * 3, -q * 20);
     cam.position.copy(eye); cam.lookAt(look);
+    // المقدمة: تقريب ٢٫٦× يرجع لـ١ خلال ٠٫٩ ثانية، وتبكسل بمربعات ٦٤ بكسل تصغر لـ١ خلال ثانية
+    const zt = RM ? 1 : clamp(t / 1.1), z = 1 + 1.6 * (zt >= 1 ? 0 : Math.pow(2, -10 * zt));
+    if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix() }
+    const nb = RM ? 1 : Math.pow(2, Math.round(6 * (1 - clamp(t / 1.3)))) ;
+    if (nb !== blk) { blk = nb; curPR = PR / blk; renderer.domElement.style.imageRendering = blk > 1 ? 'pixelated' : ''; resize() }
     renderer.render(scene, cam);
   }
 
@@ -211,7 +264,9 @@ function start() {
     const s = sProg(), f = 1 - Math.exp(-dt * 4.5);
     sd += (s - sd) * f; if (Math.abs(s - sd) < 2e-4) sd = s;
     mx += (mxT - mx) * (1 - Math.exp(-dt * 2.5)); my += (myT - my) * (1 - Math.exp(-dt * 2.5));
-    renderAt(FROZEN ? +qt : (now - t0) / 1000, FROZEN ? s : sd);
+    const tt = FROZEN ? +qt : (now - t0) / 1000;
+    if (!FROZEN) { demoSweep(tt, now / 1000); paint(now / 1000, dt) }
+    renderAt(tt, FROZEN ? s : sd);
     if (visible && !document.hidden && !RM && !FROZEN) raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop) };
@@ -220,7 +275,7 @@ function start() {
   if (RM) addEventListener('scroll', () => requestAnimationFrame(() => renderAt(99, sProg())), { passive: true });
   kick();
   requestAnimationFrame(() => {
-    hero.classList.add('has3d');
+    hero.classList.add('has3d'); dispatchEvent(new Event('nursery:ready'));
     tree.geometry.computeBoundingBox(); window.__nursery = { state: 'running', box: tree.geometry.boundingBox, points: tree.geometry.attributes.position.count + field.geometry.attributes.position.count, renderAt };
   });
 }
